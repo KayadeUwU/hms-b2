@@ -1,0 +1,7 @@
+-- Dữ liệu giả định riêng cho ca nhận vượt (Bảng 2.3, dòng PB02 thứ ba).
+-- Chạy SAU seed.sql: đêm 11/12 loại DK có 35 + 4 + 3 = 42 phòng bị chiếm trên tổng 40.
+INSERT INTO Reservation (reservationId, checkInDate, checkOutDate, status) VALUES
+    ('R05', '2026-12-11', '2026-12-12', 'CONFIRMED');
+
+INSERT INTO ReservationDetail (reservationId, roomTypeId, quantity) VALUES
+    ('R05', 'DK', 3);

@@ -35,6 +35,41 @@ function formatDate(iso) {
   return `${d}/${m}/${y}`;
 }
 
+// dd/mm/yyyy (hoặc ddmmyyyy) → yyyy-mm-dd để gửi API; "" nếu không phải ngày có thật
+function parseDate(text) {
+  const t = text.trim();
+  const p = /^(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})$/.exec(t) || /^(\d{2})(\d{2})(\d{4})$/.exec(t);
+  if (!p) return "";
+  const iso = `${p[3]}-${p[2].padStart(2, "0")}-${p[1].padStart(2, "0")}`;
+  const d = new Date(`${iso}T00:00:00Z`);
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === iso ? iso : "";
+}
+
+// Ô ngày luôn hiện dd/mm/yyyy, không phụ thuộc ngôn ngữ trình duyệt; nút bên phải mở lịch
+function initDateBox(box) {
+  const text = box.querySelector("input[type=text]");
+  const native = box.querySelector(".date-native");
+
+  text.addEventListener("input", (e) => {
+    if (!e.inputType || !e.inputType.startsWith("insert")) return;
+    if (text.selectionStart !== text.value.length) return;
+    let v = text.value.replace(/\/{2,}/g, "/");
+    if (/^\d{2}$/.test(v) || /^\d{1,2}\/\d{2}$/.test(v)) v += "/";
+    if (v !== text.value) text.value = v;
+  });
+  text.addEventListener("blur", () => {
+    const iso = parseDate(text.value);
+    if (iso) text.value = formatDate(iso);
+  });
+  box.querySelector(".date-btn").addEventListener("click", () => {
+    native.value = parseDate(text.value);
+    native.showPicker();
+  });
+  native.addEventListener("change", () => {
+    if (native.value) text.value = formatDate(native.value);
+  });
+}
+
 /* ---------- Trang đăng nhập ---------- */
 function initLoginPage() {
   const form = document.getElementById("login-form");
@@ -73,6 +108,7 @@ function initSearchPage() {
     window.location.href = "/login";
   });
 
+  for (const box of form.querySelectorAll(".date-box")) initDateBox(box);
   loadRoomTypes();
 
   form.addEventListener("submit", async (e) => {
@@ -117,8 +153,8 @@ function initSearchPage() {
     const raw = form.requestedRooms.value.trim();
     return {
       roomTypeId: form.roomTypeId.value,
-      checkInDate: form.checkInDate.value,
-      checkOutDate: form.checkOutDate.value,
+      checkInDate: parseDate(form.checkInDate.value),
+      checkOutDate: parseDate(form.checkOutDate.value),
       requestedRooms: /^\d+$/.test(raw) ? Number(raw) : raw,
     };
   }

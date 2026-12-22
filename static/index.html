@@ -24,12 +24,26 @@
       </div>
       <div class="field">
         <label for="checkInDate">Ngày nhận</label>
-        <input id="checkInDate" name="checkInDate" type="date">
+        <div class="date-box">
+          <input id="checkInDate" name="checkInDate" type="text" inputmode="numeric" maxlength="10"
+                 placeholder="dd/mm/yyyy" autocomplete="off">
+          <input type="date" class="date-native" tabindex="-1" aria-hidden="true">
+          <button type="button" class="date-btn" aria-label="Chọn ngày nhận trên lịch">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          </button>
+        </div>
         <small class="field-error" data-for="checkInDate"></small>
       </div>
       <div class="field">
         <label for="checkOutDate">Ngày trả</label>
-        <input id="checkOutDate" name="checkOutDate" type="date">
+        <div class="date-box">
+          <input id="checkOutDate" name="checkOutDate" type="text" inputmode="numeric" maxlength="10"
+                 placeholder="dd/mm/yyyy" autocomplete="off">
+          <input type="date" class="date-native" tabindex="-1" aria-hidden="true">
+          <button type="button" class="date-btn" aria-label="Chọn ngày trả trên lịch">
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>
+          </button>
+        </div>
         <small class="field-error" data-for="checkOutDate"></small>
       </div>
       <div class="field">
@@ -55,7 +69,7 @@
       <p id="conclusion" class="conclusion"></p>
     </section>
 
-    <p class="note">Kết quả chỉ để tham khảo tại thời điểm tra cứu, hệ thống không giữ phòng.</p>
+    <p class="note">Kết quả chỉ để tham khảo tại thời điểm tra cứu.</p>
   </main>
   <script src="/static/app.js"></script>
 </body>

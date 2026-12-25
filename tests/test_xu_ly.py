@@ -1,49 +1,39 @@
-"""Kiểm thử đơn vị cho phần Xử lý (PB01, PB02 – Bảng 2.3), không cần CSDL."""
+"""Kiểm thử đơn vị phần Xử lý (PB01–PB03, Bảng 2.3), không cần CSDL."""
 from datetime import date
 
 import pytest
 
-from xu_ly import count_available_by_night, evaluate, validate_request
+from xu_ly import (RequestError, build_summary, count_available_by_night, evaluate,
+                   validate_request_record)
 
-# R01–R04 của Bảng 2.3 (chỉ lượt CONFIRMED giao kỳ mới được truy vấn 6.4.2 trả về)
 R02 = {"checkInDate": "2026-12-09", "checkOutDate": "2026-12-12", "quantity": 35}
 R03 = {"checkInDate": "2026-12-11", "checkOutDate": "2026-12-12", "quantity": 4}
 R05 = {"checkInDate": "2026-12-11", "checkOutDate": "2026-12-12", "quantity": 3}
 IN, OUT = date(2026, 12, 10), date(2026, 12, 13)
 
-
-def test_pb01_dieu_kien_hop_le():
-    req, errors = validate_request({"roomTypeId": "DK", "checkInDate": "2026-12-10",
-                                    "checkOutDate": "2026-12-13", "requestedRooms": 3})
-    assert errors == {}
-    assert req == {"roomTypeId": "DK", "checkInDate": IN, "checkOutDate": OUT,
-                   "requestedRooms": 3}
+PENDING = {"reservationId": "REQ-002", "status": "PENDING",
+           "checkInDate": "2026-12-10", "checkOutDate": "2026-12-13"}
+ITEMS = [{"roomTypeId": "DK", "requestedRooms": 1}]
 
 
-@pytest.mark.parametrize("data, field, message", [
-    ({"checkOutDate": "2026-12-10"}, "checkOutDate", "Ngày trả phòng phải sau ngày nhận phòng."),
-    ({"checkOutDate": "2026-12-09"}, "checkOutDate", "Ngày trả phòng phải sau ngày nhận phòng."),
-    ({"requestedRooms": 0}, "requestedRooms", "Số phòng cần phải là số nguyên lớn hơn 0."),
-    ({"requestedRooms": -2}, "requestedRooms", "Số phòng cần phải là số nguyên lớn hơn 0."),
-    ({"requestedRooms": 1.5}, "requestedRooms", "Số phòng cần phải là số nguyên lớn hơn 0."),
-    ({"requestedRooms": "3"}, "requestedRooms", "Số phòng cần phải là số nguyên lớn hơn 0."),
-    ({"roomTypeId": ""}, "roomTypeId", "Vui lòng chọn loại phòng."),
-    ({"checkInDate": "2026-02-30"}, "checkInDate", "Vui lòng nhập ngày nhận phòng hợp lệ."),
-    ({"checkInDate": "10/12/2026"}, "checkInDate", "Vui lòng nhập ngày nhận phòng hợp lệ."),
-], ids=["tra_bang_nhan", "tra_truoc_nhan", "so_phong_0", "so_phong_am", "so_phong_le",
-        "so_phong_chuoi", "thieu_loai_phong", "ngay_khong_co_that", "sai_dinh_dang_ngay"])
-def test_pb01_dau_vao_khong_hop_le(data, field, message):
-    base = {"roomTypeId": "DK", "checkInDate": "2026-12-10",
-            "checkOutDate": "2026-12-13", "requestedRooms": 3}
-    req, errors = validate_request({**base, **data})
-    assert req is None
-    assert errors == {field: message}
+def test_pb01_yeu_cau_hop_le():
+    assert validate_request_record(PENDING, ITEMS) == (IN, OUT)
 
 
-def test_pb01_thieu_tat_ca_truong():
-    req, errors = validate_request({})
-    assert req is None
-    assert set(errors) == {"roomTypeId", "checkInDate", "checkOutDate", "requestedRooms"}
+@pytest.mark.parametrize("request_, items, status", [
+    (None, [], 404),
+    ({**PENDING, "status": "CONFIRMED"}, ITEMS, 409),
+    ({**PENDING, "status": "CANCELLED"}, ITEMS, 409),
+    (PENDING, [], 422),
+    ({**PENDING, "checkOutDate": "2026-12-10"}, ITEMS, 422),
+    ({**PENDING, "checkInDate": "10/12/2026"}, ITEMS, 422),
+    (PENDING, [{"roomTypeId": "DK", "requestedRooms": 0}], 422),
+], ids=["khong_ton_tai", "da_xac_nhan", "da_huy", "khong_co_chi_tiet",
+        "ngay_tra_khong_sau_ngay_nhan", "sai_dinh_dang_ngay", "so_phong_0"])
+def test_pb04_yeu_cau_khong_kiem_tra_duoc(request_, items, status):
+    with pytest.raises(RequestError) as e:
+        validate_request_record(request_, items)
+    assert e.value.status == status
 
 
 def test_pb02_tinh_tung_dem():
@@ -54,23 +44,27 @@ def test_pb02_tinh_tung_dem():
     assert not any(n["overbooked"] for n in nights)
 
 
-def test_pb02_du_phong_khi_yeu_cau_1():
+def test_pb02_du_va_thieu():
     nights = count_available_by_night(40, [R02, R03], IN, OUT)
     assert evaluate(nights, 1) == (1, True)
-
-
-def test_pb02_thieu_phong_khi_yeu_cau_3():
-    nights = count_available_by_night(40, [R02, R03], IN, OUT)
     assert evaluate(nights, 3) == (1, False)
 
 
 def test_pb02_nhan_vuot():
     nights = count_available_by_night(40, [R02, R03, R05], IN, OUT)
-    dem_11 = nights[1]
-    assert dem_11 == {"date": "2026-12-11", "booked": 42, "available": 0, "overbooked": True}
-    assert evaluate(nights, 1) == (0, False)
+    assert nights[1] == {"date": "2026-12-11", "booked": 42, "available": 0, "overbooked": True}
 
 
 def test_ngay_tra_khong_tinh_la_mot_dem():
-    one_night = count_available_by_night(40, [R02], date(2026, 12, 11), date(2026, 12, 12))
-    assert len(one_night) == 1
+    assert len(count_available_by_night(40, [R02], date(2026, 12, 11), date(2026, 12, 12))) == 1
+
+
+def test_pb03_cau_ket_luan():
+    dk = {"roomTypeId": "DK", "roomTypeName": "Deluxe King", "requestedRooms": 3,
+          "minAvailable": 1, "isEnough": False,
+          "nights": count_available_by_night(40, [R02, R03], IN, OUT)}
+    dt = {"roomTypeId": "DT", "roomTypeName": "Deluxe Twin", "requestedRooms": 2,
+          "minAvailable": 12, "isEnough": True, "nights": []}
+    assert build_summary([dk, dt]) == ("KHÔNG ĐỦ PHÒNG — Thiếu 2 phòng Deluxe King (DK) "
+                                       "ở đêm 11/12/2026; Deluxe Twin (DT) đủ phòng.")
+    assert build_summary([dt]) == "ĐỦ PHÒNG — Deluxe Twin (DT) đủ phòng."

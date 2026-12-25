@@ -1,69 +1,48 @@
-"""Phần Xử lý: kiểm tra đầu vào, tính phòng trống từng đêm, kết luận (Mục 7.2)."""
-import re
+"""Phần Xử lý: kiểm tra yêu cầu, tính phòng trống từng đêm, kết luận (Mục 7.2)."""
 from datetime import date, datetime, timedelta
 
 import du_lieu
 
-MSG = {
-    "roomTypeId_missing": "Vui lòng chọn loại phòng.",
-    "roomTypeId_unknown": "Loại phòng không tồn tại, vui lòng chọn lại.",
-    "checkInDate": "Vui lòng nhập ngày nhận phòng hợp lệ.",
-    "checkOutDate_invalid": "Vui lòng nhập ngày trả phòng hợp lệ.",
-    "checkOutDate_order": "Ngày trả phòng phải sau ngày nhận phòng.",
-    "requestedRooms": "Số phòng cần phải là số nguyên lớn hơn 0.",
-}
-
-DATE_PATTERN = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+READ_ONLY_NOTICE = ("Dữ liệu chỉ đọc từ CSDL tại thời điểm kiểm tra. "
+                    "Hệ thống không giữ phòng hoặc xác nhận đặt phòng.")
 
 
-class InputError(Exception):
-    """Dữ liệu tra cứu sai; fields = {tên trường: thông báo} (Bảng 7.3)."""
+class RequestError(Exception):
+    """Yêu cầu không kiểm tra được; app.py trả mã HTTP theo status (Bảng 7.3)."""
 
-    def __init__(self, fields):
-        super().__init__("Dữ liệu tra cứu chưa hợp lệ.")
-        self.fields = fields
+    def __init__(self, status, code, message):
+        super().__init__(message)
+        self.status = status
+        self.code = code
+        self.message = message
+
+
+NOT_FOUND = (404, "REQUEST_NOT_FOUND", "Không tìm thấy yêu cầu đặt phòng.")
+BAD_STATE = (409, "INVALID_REQUEST_STATE", "Yêu cầu này không còn ở trạng thái chờ kiểm tra.")
+BAD_DATA = (422, "INVALID_REQUEST_DATA",
+            "Dữ liệu yêu cầu trong CSDL chưa hợp lệ, vui lòng kiểm tra lại.")
 
 
 def parse_date(value):
-    if not isinstance(value, str) or not DATE_PATTERN.match(value):
-        return None
     try:
         return datetime.strptime(value, "%Y-%m-%d").date()
-    except ValueError:  # ví dụ 2026-02-30 không phải ngày có thật
+    except (TypeError, ValueError):
         return None
 
 
-def validate_request(data):
-    """Trả (yêu cầu hợp lệ, lỗi theo trường). Không kiểm tra thêm ngoài Bảng 3.1."""
-    if not isinstance(data, dict):
-        data = {}
-    errors = {}
-
-    room_type_id = data.get("roomTypeId")
-    if not isinstance(room_type_id, str) or not room_type_id.strip():
-        errors["roomTypeId"] = MSG["roomTypeId_missing"]
-    else:
-        room_type_id = room_type_id.strip()
-
-    check_in = parse_date(data.get("checkInDate"))
-    if check_in is None:
-        errors["checkInDate"] = MSG["checkInDate"]
-
-    check_out = parse_date(data.get("checkOutDate"))
-    if check_out is None:
-        errors["checkOutDate"] = MSG["checkOutDate_invalid"]
-    elif check_in is not None and check_out <= check_in:
-        errors["checkOutDate"] = MSG["checkOutDate_order"]
-
-    requested = data.get("requestedRooms")
-    # bool là lớp con của int nên phải loại riêng
-    if isinstance(requested, bool) or not isinstance(requested, int) or requested < 1:
-        errors["requestedRooms"] = MSG["requestedRooms"]
-
-    if errors:
-        return None, errors
-    return {"roomTypeId": room_type_id, "checkInDate": check_in,
-            "checkOutDate": check_out, "requestedRooms": requested}, {}
+def validate_request_record(request, items):
+    """Trả (checkInDate, checkOutDate) nếu yêu cầu kiểm tra được, ngược lại ném RequestError."""
+    if request is None:
+        raise RequestError(*NOT_FOUND)
+    if request["status"] != "PENDING":
+        raise RequestError(*BAD_STATE)
+    check_in = parse_date(request["checkInDate"])
+    check_out = parse_date(request["checkOutDate"])
+    if check_in is None or check_out is None or check_out <= check_in or not items:
+        raise RequestError(*BAD_DATA)
+    if any(i["requestedRooms"] < 1 for i in items):
+        raise RequestError(*BAD_DATA)
+    return check_in, check_out
 
 
 def count_available_by_night(total, reservations, check_in, check_out):
@@ -85,26 +64,56 @@ def evaluate(nights, requested):
     return min_available, min_available >= requested
 
 
-def search_availability(request):
-    """Tiền điều kiện: đã đăng nhập, request đã qua validate_request.
-    Hậu điều kiện: mỗi đêm một dòng, available ≥ 0, CSDL không đổi.
-    Lỗi CSDL: để DbError đi lên cho app.py trả 503."""
-    room_type, reservations = du_lieu.read_snapshot(
-        request["roomTypeId"], request["checkInDate"], request["checkOutDate"])
-    if room_type is None:
-        raise InputError({"roomTypeId": MSG["roomTypeId_unknown"]})
+def format_day(iso):
+    return date.fromisoformat(iso).strftime("%d/%m/%Y")
 
-    nights = count_available_by_night(room_type["totalRooms"], reservations,
-                                      request["checkInDate"], request["checkOutDate"])
-    min_available, is_enough = evaluate(nights, request["requestedRooms"])
+
+def build_summary(items):
+    """Câu kết luận chung, ví dụ:
+    'KHÔNG ĐỦ PHÒNG — Thiếu 2 phòng Deluxe King (DK) ở đêm 11/12/2026; Deluxe Twin (DT) đủ phòng.'"""
+    parts = []
+    for it in items:
+        name = f"{it['roomTypeName']} ({it['roomTypeId']})"
+        if it["isEnough"]:
+            parts.append(f"{name} đủ phòng")
+        else:
+            short_nights = [format_day(n["date"]) for n in it["nights"]
+                            if n["available"] < it["requestedRooms"]]
+            missing = it["requestedRooms"] - it["minAvailable"]
+            parts.append(f"Thiếu {missing} phòng {name} ở đêm {', '.join(short_nights)}")
+    verdict = "ĐỦ PHÒNG" if all(it["isEnough"] for it in items) else "KHÔNG ĐỦ PHÒNG"
+    text = "; ".join(parts)
+    return f"{verdict} — {text[0].upper()}{text[1:]}."
+
+
+def check_request_availability(request_id):
+    """Tiền điều kiện: đã đăng nhập. Hậu điều kiện: mỗi loại phòng có đúng một dòng
+    cho mỗi đêm, available ≥ 0, CSDL không đổi. Lỗi CSDL: DbError đi lên cho app.py (503)."""
+    request, items, reservations = du_lieu.read_request_snapshot(request_id)
+    check_in, check_out = validate_request_record(request, items)
+
+    result_items = []
+    for it in items:
+        own = [r for r in reservations if r["roomTypeId"] == it["roomTypeId"]]
+        nights = count_available_by_night(it["totalRooms"], own, check_in, check_out)
+        min_available, is_enough = evaluate(nights, it["requestedRooms"])
+        result_items.append({**it, "minAvailable": min_available,
+                             "isEnough": is_enough, "nights": nights})
+
     return {
-        "roomTypeId": room_type["roomTypeId"],
-        "roomTypeName": room_type["roomTypeName"],
-        "totalRooms": room_type["totalRooms"],
-        "checkInDate": request["checkInDate"].isoformat(),
-        "checkOutDate": request["checkOutDate"].isoformat(),
-        "requestedRooms": request["requestedRooms"],
-        "nights": nights,
-        "minAvailable": min_available,
-        "isEnough": is_enough,
+        "request": {
+            "requestId": request["reservationId"],
+            "guestName": request["guestName"],
+            "source": request["source"],
+            "checkInDate": request["checkInDate"],
+            "arrivalTime": request["arrivalTime"],
+            "checkOutDate": request["checkOutDate"],
+            "nights": (check_out - check_in).days,
+            "status": request["status"],
+        },
+        "isAllEnough": all(it["isEnough"] for it in result_items),
+        "summaryMessage": build_summary(result_items),
+        "items": result_items,
+        "checkedAt": datetime.now().isoformat(timespec="seconds"),
+        "readOnlyNotice": READ_ONLY_NOTICE,
     }

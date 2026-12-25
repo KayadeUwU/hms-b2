@@ -1,6 +1,8 @@
-# hms-b2 – Website tra cứu khả năng đáp ứng phòng (bước B2)
+# hms-b2 – Website kiểm tra khả năng đáp ứng yêu cầu đặt phòng (bước B2)
 
-Cài đặt theo Chương 5–7 của báo cáo: 3 phần Giao diện – Xử lý – Dữ liệu, 4 API (Bảng 7.4), CSDL 3 bảng (Mục 6.3).
+Nhân viên không nhập tay: website đọc các yêu cầu đặt phòng mà bước B1 đã ghi vào CSDL (Reservation có status = PENDING), nhân viên chọn một yêu cầu và xem kết quả đủ hay không đủ phòng theo từng loại phòng, từng đêm. Website chỉ đọc CSDL.
+
+Cấu trúc 3 phần Giao diện – Xử lý – Dữ liệu, 4 API (Bảng 7.4), CSDL 3 bảng (Mục 6.3).
 
 ## Chạy trên Windows (cmd)
 
@@ -22,7 +24,7 @@ python -c "import sqlite3;c=sqlite3.connect('hotel.db');c.executescript(open('db
 
 Mở http://127.0.0.1:5000. Tài khoản mẫu: `nhanvien` / `nhanvien@123` hoặc `letan@123` cho `letan`.
 
-Muốn xem ca nhận vượt (R05), chạy thêm `db/seed_r05.sql` sau `seed.sql`.
+Dữ liệu mẫu có 3 yêu cầu chờ kiểm tra REQ-001, REQ-002, REQ-003 và REQ-004 đã hủy. Muốn xem ca nhận vượt (R05), chạy thêm `db/seed_r05.sql` sau `seed.sql`.
 
 ## Kiểm thử
 
@@ -34,4 +36,6 @@ Các ca kiểm thử bám Bảng 2.3 (PB01–PB06), tự tạo CSDL tạm từ `
 
 ## Thử nhanh
 
-DK, nhận 10/12/2026, trả 13/12/2026, cần 3 phòng → đêm 10, 11, 12/12 còn 5, 1, 40 phòng; KHÔNG ĐỦ PHÒNG, đáp ứng 1/3.
+- REQ-001 (3 DK + 2 DT, 10–13/12/2026) → KHÔNG ĐỦ PHÒNG: DK còn 5, 1, 40; DT còn 12, 15, 30.
+- REQ-002 (1 DK) → ĐỦ PHÒNG.
+- Mở `http://127.0.0.1:5000/#REQ-999` → lỗi 404; `#REQ-004` → lỗi 409.

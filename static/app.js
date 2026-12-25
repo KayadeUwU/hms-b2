@@ -1,14 +1,6 @@
 "use strict";
 
-// Các câu thông báo giống Bảng 7.3 để báo lỗi sớm; máy chủ vẫn kiểm tra lại.
-const MSG = {
-  roomTypeId: "Vui lòng chọn loại phòng.",
-  checkInDate: "Vui lòng nhập ngày nhận phòng hợp lệ.",
-  checkOutDateInvalid: "Vui lòng nhập ngày trả phòng hợp lệ.",
-  checkOutDateOrder: "Ngày trả phòng phải sau ngày nhận phòng.",
-  requestedRooms: "Số phòng cần phải là số nguyên lớn hơn 0.",
-  network: "Không tra cứu được do lỗi kết nối dữ liệu. Vui lòng thử lại sau.",
-};
+const MSG_NETWORK = "Không tra cứu được do lỗi kết nối dữ liệu. Vui lòng thử lại sau.";
 
 async function callApi(method, url, body) {
   const options = { method, headers: {} };
@@ -20,7 +12,7 @@ async function callApi(method, url, body) {
   try {
     res = await fetch(url, options);
   } catch {
-    return { status: 0, data: { error: { code: "NETWORK", message: MSG.network } } };
+    return { status: 0, data: { error: { code: "NETWORK", message: MSG_NETWORK } } };
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.status === 401 && url !== "/api/login") {
@@ -30,10 +22,23 @@ async function callApi(method, url, body) {
   return { status: res.status, data };
 }
 
+const errorMessage = (data) => (data && data.error ? data.error.message : MSG_NETWORK);
+
 function formatDate(iso) {
-  const [y, m, d] = iso.split("-");
+  const [y, m, d] = iso.slice(0, 10).split("-");
   return `${d}/${m}/${y}`;
 }
+
+const formatArrival = (r) => `${formatDate(r.checkInDate)} – ${r.arrivalTime.slice(0, 5)}`;
+
+function el(tag, className, text) {
+  const node = document.createElement(tag);
+  if (className) node.className = className;
+  if (text !== undefined) node.textContent = text;
+  return node;
+}
+
+const roomsText = (items) => items.map((i) => `${i.requestedRooms} ${i.roomTypeId}`).join(", ");
 
 /* ---------- Trang đăng nhập ---------- */
 function initLoginPage() {
@@ -45,26 +50,25 @@ function initLoginPage() {
     e.preventDefault();
     errorBox.hidden = true;
     btn.disabled = true;
-    const username = form.username.value.trim();
     const { status, data } = await callApi("POST", "/api/login",
-      { username, password: form.password.value });
+      { username: form.username.value.trim(), password: form.password.value });
     btn.disabled = false;
     if (status === 200) {
       sessionStorage.setItem("username", data.username);
       window.location.href = "/";
     } else {
-      errorBox.textContent = data && data.error ? data.error.message : MSG.network;
+      errorBox.textContent = errorMessage(data);
       errorBox.hidden = false;
     }
   });
 }
 
-/* ---------- Trang tra cứu ---------- */
-function initSearchPage() {
-  const form = document.getElementById("search-form");
-  const btn = document.getElementById("search-btn");
-  const generalError = document.getElementById("general-error");
-  const result = document.getElementById("result");
+/* ---------- Trang kiểm tra ---------- */
+function initMainPage() {
+  const listEl = document.getElementById("request-list");
+  const searchBox = document.getElementById("search-box");
+  let selectedId = window.location.hash.slice(1) || null;
+  let searchTimer = null;
 
   document.getElementById("user-name").textContent = sessionStorage.getItem("username") || "";
   document.getElementById("logout-btn").addEventListener("click", async () => {
@@ -72,122 +76,162 @@ function initSearchPage() {
     sessionStorage.removeItem("username");
     window.location.href = "/login";
   });
-
-  loadRoomTypes();
-
-  form.addEventListener("submit", async (e) => {
-    e.preventDefault();
-    clearErrors();
-    const body = readForm();
-    const fields = validate(body);
-    if (Object.keys(fields).length) {
-      showFieldErrors(fields);
-      return;
-    }
-    btn.disabled = true;
-    btn.textContent = "Đang tra cứu…";
-    const { status, data } = await callApi("POST", "/api/search", body);
-    btn.disabled = false;
-    btn.textContent = "Tra cứu";
-    if (status === 200) {
-      showResult(data);
-    } else if (data && data.error && data.error.fields) {
-      showFieldErrors(data.error.fields);
-    } else {
-      showGeneralError(data && data.error ? data.error.message : MSG.network);
-    }
+  document.getElementById("reload-btn").addEventListener("click", () => loadList());
+  document.getElementById("recheck-btn").addEventListener("click", () => selectedId && check(selectedId));
+  searchBox.addEventListener("input", () => {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(() => loadList(), 250);
+  });
+  window.addEventListener("hashchange", () => {
+    const id = window.location.hash.slice(1);
+    if (id && id !== selectedId) select(id);
   });
 
-  async function loadRoomTypes() {
-    const { status, data } = await callApi("GET", "/api/room-types");
+  loadList(true);
+
+  async function loadList(first = false) {
+    const errorBox = document.getElementById("list-error");
+    errorBox.hidden = true;
+    const q = searchBox.value.trim();
+    const { status, data } = await callApi("GET", "/api/requests" + (q ? `?q=${encodeURIComponent(q)}` : ""));
+    listEl.innerHTML = "";
     if (status !== 200) {
-      showGeneralError(data && data.error ? data.error.message : MSG.network);
+      errorBox.textContent = errorMessage(data);
+      errorBox.hidden = false;
+      document.getElementById("request-count").textContent = "–";
+      if (first && selectedId) select(selectedId);
       return;
     }
-    const select = form.roomTypeId;
-    for (const rt of data) {
-      const opt = document.createElement("option");
-      opt.value = rt.roomTypeId;
-      opt.textContent = `${rt.roomTypeId} – ${rt.roomTypeName} (${rt.totalRooms} phòng)`;
-      select.appendChild(opt);
+    document.getElementById("request-count").textContent = `${data.length} yêu cầu`;
+    document.getElementById("list-empty").hidden = data.length > 0;
+    for (const r of data) listEl.appendChild(renderCard(r));
+    if (first) {
+      if (!selectedId && data.length) selectedId = data[0].requestId;
+      if (selectedId) select(selectedId);
+    } else {
+      markSelected();
     }
   }
 
-  function readForm() {
-    const raw = form.requestedRooms.value.trim();
-    return {
-      roomTypeId: form.roomTypeId.value,
-      checkInDate: form.checkInDate.value,
-      checkOutDate: form.checkOutDate.value,
-      requestedRooms: /^\d+$/.test(raw) ? Number(raw) : raw,
-    };
+  function renderCard(r) {
+    const li = el("li", "request-card");
+    li.dataset.id = r.requestId;
+    li.tabIndex = 0;
+    const head = el("div", "card-row");
+    head.append(el("strong", "", r.requestId), el("span", "pill pill-warn", "Chờ B2"));
+    li.append(
+      head,
+      el("div", "guest", r.guestName),
+      el("div", "muted", `Đến: ${formatDate(r.checkInDate)} ${r.arrivalTime.slice(0, 5)} · ${r.nights} đêm`),
+    );
+    const rooms = el("div", "muted", "Phòng: ");
+    rooms.appendChild(el("strong", "", roomsText(r.items)));
+    li.appendChild(rooms);
+    li.addEventListener("click", () => select(r.requestId));
+    li.addEventListener("keydown", (e) => e.key === "Enter" && select(r.requestId));
+    return li;
   }
 
-  function validate(b) {
-    const f = {};
-    if (!b.roomTypeId) f.roomTypeId = MSG.roomTypeId;
-    if (!b.checkInDate) f.checkInDate = MSG.checkInDate;
-    if (!b.checkOutDate) f.checkOutDate = MSG.checkOutDateInvalid;
-    else if (b.checkInDate && b.checkOutDate <= b.checkInDate) f.checkOutDate = MSG.checkOutDateOrder;
-    if (!Number.isInteger(b.requestedRooms) || b.requestedRooms < 1) f.requestedRooms = MSG.requestedRooms;
-    return f;
+  function markSelected() {
+    for (const card of listEl.children) card.classList.toggle("selected", card.dataset.id === selectedId);
   }
 
-  // Mỗi khi có lỗi thì xóa kết quả cũ để tránh đọc nhầm số liệu (Mục 7.4)
-  function hideResult() {
-    result.hidden = true;
-    document.getElementById("result-body").innerHTML = "";
-    document.getElementById("conclusion").textContent = "";
+  function select(id) {
+    selectedId = id;
+    if (window.location.hash.slice(1) !== id) history.replaceState(null, "", `#${id}`);
+    markSelected();
+    check(id);
   }
 
-  function clearErrors() {
-    generalError.hidden = true;
-    generalError.textContent = "";
-    for (const el of form.querySelectorAll(".field-error")) el.textContent = "";
-    for (const el of form.querySelectorAll(".invalid")) el.classList.remove("invalid");
-  }
-
-  function showFieldErrors(fields) {
-    hideResult();
-    for (const [name, message] of Object.entries(fields)) {
-      const small = form.querySelector(`.field-error[data-for="${name}"]`);
-      if (small) small.textContent = message;
-      if (form[name]) form[name].classList.add("invalid");
+  async function check(id) {
+    show("result-loading");
+    document.getElementById("recheck-btn").disabled = true;
+    const { status, data } = await callApi("GET", `/api/requests/${encodeURIComponent(id)}/availability`);
+    document.getElementById("recheck-btn").disabled = false;
+    if (status === 200) {
+      renderDetail(data);
+      renderResult(data);
+      show("result-body");
+    } else {
+      // Lỗi: xóa chi tiết và kết quả cũ để tránh đọc nhầm số liệu
+      document.getElementById("detail-card").hidden = true;
+      const box = document.getElementById("result-error");
+      box.textContent = data && data.error && data.error.code !== "DB_ERROR"
+        ? `${errorMessage(data)} (Mã yêu cầu: ${id})`
+        : errorMessage(data);
+      show("result-error");
     }
   }
 
-  function showGeneralError(message) {
-    hideResult();
-    generalError.textContent = message;
-    generalError.hidden = false;
+  function show(id) {
+    for (const part of ["result-placeholder", "result-loading", "result-error", "result-body"]) {
+      document.getElementById(part).hidden = part !== id;
+    }
+    document.getElementById("snapshot-label").hidden = id !== "result-body";
   }
 
-  function showResult(r) {
-    document.getElementById("result-title").textContent =
-      `${r.roomTypeId} – ${r.roomTypeName} (${r.totalRooms} phòng), ` +
-      `${formatDate(r.checkInDate)} – ${formatDate(r.checkOutDate)}, cần ${r.requestedRooms} phòng`;
-    const tbody = document.getElementById("result-body");
-    tbody.innerHTML = "";
-    for (const n of r.nights) {
-      const short = n.available < r.requestedRooms;
-      const tr = document.createElement("tr");
-      if (short) tr.className = "short";
-      const note = n.overbooked ? "Nhận vượt" : short ? "Thiếu" : "";
-      for (const text of [formatDate(n.date), n.booked, n.available, note]) {
-        const td = document.createElement("td");
-        td.textContent = text;
-        tr.appendChild(td);
-      }
+  function renderDetail(d) {
+    const r = d.request;
+    document.getElementById("d-id").textContent = r.requestId;
+    document.getElementById("d-guest").textContent = r.guestName;
+    document.getElementById("d-source").textContent = r.source;
+    document.getElementById("d-arrival").textContent = formatArrival(r);
+    const stay = document.getElementById("d-stay");
+    stay.textContent = "";
+    stay.append(`${r.nights} đêm `, el("span", "light", `(trả phòng ${formatDate(r.checkOutDate)})`));
+    const chips = document.getElementById("d-rooms");
+    chips.innerHTML = "";
+    for (const i of d.items) chips.appendChild(el("span", "chip", `${i.requestedRooms} ${i.roomTypeId}`));
+    document.getElementById("detail-card").hidden = false;
+  }
+
+  function renderResult(d) {
+    const summary = document.getElementById("summary");
+    summary.className = "alert " + (d.isAllEnough ? "alert-ok" : "alert-error");
+    summary.textContent = "";
+    const [verdict, ...rest] = d.summaryMessage.split(" — ");
+    summary.append(el("strong", "", verdict), rest.length ? ` — ${rest.join(" — ")}` : "");
+
+    const items = document.getElementById("items");
+    items.innerHTML = "";
+    for (const it of d.items) items.appendChild(renderItem(it));
+
+    const t = d.checkedAt;
+    document.getElementById("footnote").textContent =
+      `Dữ liệu chỉ đọc từ CSDL lúc ${t.slice(11, 19)} – ${formatDate(t)} (giao dịch snapshot). ` +
+      "Hệ thống không giữ phòng hoặc xác nhận đặt phòng.";
+  }
+
+  function renderItem(it) {
+    const box = el("div", "room-item");
+    const head = el("div", "card-row");
+    const title = el("div", "room-title");
+    title.append(el("strong", "", it.roomTypeName),
+      el("span", "muted", ` (${it.roomTypeId} · Tổng ${it.totalRooms} phòng) — Yêu cầu: ${it.requestedRooms} phòng`));
+    const badge = it.isEnough
+      ? el("span", "pill pill-ok", `Đủ phòng (tối đa ${it.minAvailable}/${it.requestedRooms})`)
+      : el("span", "pill pill-bad", `Không đủ (tối đa ${it.minAvailable}/${it.requestedRooms})`);
+    head.append(title, badge);
+
+    const table = el("table");
+    const thead = el("thead");
+    const hr = el("tr");
+    for (const h of ["Đêm", "Đã đặt", "Phòng trống", "Trạng thái"]) hr.appendChild(el("th", "", h));
+    thead.appendChild(hr);
+    const tbody = el("tbody");
+    for (const n of it.nights) {
+      const short = n.available < it.requestedRooms;
+      const tr = el("tr", short ? "short" : "");
+      const state = n.overbooked ? "Nhận vượt" : short ? "Thiếu" : "Đủ";
+      tr.append(el("td", "", formatDate(n.date)), el("td", "num", n.booked),
+        el("td", "num", n.available), el("td", "state " + (short ? "bad" : "ok"), state));
       tbody.appendChild(tr);
     }
-    const c = document.getElementById("conclusion");
-    c.className = "conclusion " + (r.isEnough ? "ok" : "fail");
-    c.textContent = r.isEnough
-      ? `ĐỦ PHÒNG – có thể đáp ứng ${r.requestedRooms}/${r.requestedRooms} phòng`
-      : `KHÔNG ĐỦ PHÒNG – cả kỳ chỉ đáp ứng được ${r.minAvailable}/${r.requestedRooms} phòng`;
-    result.hidden = false;
+    table.append(thead, tbody);
+    box.append(head, table);
+    return box;
   }
 }
 
 if (document.body.classList.contains("page-login")) initLoginPage();
-if (document.body.classList.contains("page-search")) initSearchPage();
+if (document.body.classList.contains("page-main")) initMainPage();

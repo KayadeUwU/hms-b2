@@ -1,4 +1,4 @@
--- Lược đồ 3 bảng theo Mục 6.3
+-- Lược đồ 3 bảng (Mục 6.3). Yêu cầu từ bước B1 là Reservation có status = 'PENDING'.
 PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS ReservationDetail;
@@ -12,10 +12,13 @@ CREATE TABLE RoomType (
 );
 
 CREATE TABLE Reservation (
-    reservationId VARCHAR(20) PRIMARY KEY NOT NULL,
-    checkInDate   DATE        NOT NULL,
-    checkOutDate  DATE        NOT NULL CHECK (checkOutDate > checkInDate),
-    status        VARCHAR(12) NOT NULL CHECK (status IN ('CONFIRMED', 'CANCELLED'))
+    reservationId VARCHAR(20)  PRIMARY KEY NOT NULL,
+    guestName     VARCHAR(120) NOT NULL,
+    source        VARCHAR(40)  NOT NULL,
+    checkInDate   DATE         NOT NULL,
+    arrivalTime   TIME         NOT NULL,
+    checkOutDate  DATE         NOT NULL CHECK (checkOutDate > checkInDate),
+    status        VARCHAR(12)  NOT NULL CHECK (status IN ('PENDING', 'CONFIRMED', 'CANCELLED'))
 );
 
 CREATE TABLE ReservationDetail (

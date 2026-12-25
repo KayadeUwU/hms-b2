@@ -3,21 +3,27 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Đăng nhập – Tra cứu phòng trống</title>
+  <title>Đăng nhập – Kiểm tra khả năng đáp ứng</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="page-login">
-  <main class="login-box">
-    <h1>Khách sạn Đại Bàng</h1>
-    <p class="sub">Tra cứu khả năng đáp ứng phòng</p>
+  <main class="card login-box">
+    <div class="brand">
+      <span class="logo">ĐB</span>
+      <div>
+        <h1>Khách sạn Đại Bàng</h1>
+        <p class="muted">Kiểm tra khả năng đáp ứng yêu cầu đặt phòng (Bước 2)</p>
+      </div>
+    </div>
     <form id="login-form" novalidate>
       <label for="username">Tên đăng nhập</label>
       <input id="username" name="username" autocomplete="username" required>
       <label for="password">Mật khẩu</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <div id="login-error" class="error-box" hidden></div>
-      <button type="submit" id="login-btn">Đăng nhập</button>
+      <div id="login-error" class="alert alert-error" hidden></div>
+      <button type="submit" id="login-btn" class="btn btn-dark btn-block">Đăng nhập</button>
     </form>
+    <p class="muted small">Website chỉ đọc dữ liệu, không giữ phòng hay xác nhận đặt phòng.</p>
   </main>
   <script src="/static/app.js"></script>
 </body>

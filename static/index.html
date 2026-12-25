@@ -3,59 +3,76 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Tra cứu phòng trống – Khách sạn Đại Bàng</title>
+  <title>Kiểm tra khả năng đáp ứng (Bước 2) – Khách sạn Đại Bàng</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
-<body class="page-search">
+<body class="page-main">
   <header class="topbar">
-    <span class="brand">Tra cứu phòng trống</span>
-    <span class="user">Nhân viên: <strong id="user-name"></strong>
-      <button type="button" id="logout-btn" class="link-btn">Đăng xuất</button></span>
+    <div class="brand">
+      <span class="logo">ĐB</span>
+      <span class="brand-title">Khách sạn Đại Bàng — Kiểm tra khả năng đáp ứng (Bước 2)</span>
+      <span class="pill pill-muted">Chỉ đọc (Read-only)</span>
+    </div>
+    <div class="user">
+      Nhân viên: <strong id="user-name"></strong>
+      <button type="button" id="logout-btn" class="btn btn-outline">Đăng xuất</button>
+    </div>
   </header>
 
-  <main class="container">
-    <form id="search-form" novalidate>
-      <div class="field">
-        <label for="roomTypeId">Loại phòng</label>
-        <select id="roomTypeId" name="roomTypeId">
-          <option value="">-- Chọn loại phòng --</option>
-        </select>
-        <small class="field-error" data-for="roomTypeId"></small>
+  <main class="layout">
+    <!-- Cột trái: danh sách yêu cầu từ B1 -->
+    <aside class="card list-panel">
+      <div class="panel-head">
+        <h2>Yêu cầu chờ kiểm tra (từ B1)</h2>
+        <span class="pill pill-muted" id="request-count">0 yêu cầu</span>
       </div>
-      <div class="field">
-        <label for="checkInDate">Ngày nhận</label>
-        <input id="checkInDate" name="checkInDate" type="date">
-        <small class="field-error" data-for="checkInDate"></small>
+      <div class="search-row">
+        <input type="search" id="search-box" placeholder="Tìm mã yêu cầu, tên khách..." autocomplete="off">
+        <button type="button" id="reload-btn" class="btn btn-outline">↻ Tải lại</button>
       </div>
-      <div class="field">
-        <label for="checkOutDate">Ngày trả</label>
-        <input id="checkOutDate" name="checkOutDate" type="date">
-        <small class="field-error" data-for="checkOutDate"></small>
+      <div id="list-error" class="alert alert-error" hidden></div>
+      <ul id="request-list" class="request-list"></ul>
+      <p id="list-empty" class="muted" hidden>Không có yêu cầu nào khớp.</p>
+      <div class="hint">
+        <strong>Không cần nhập tay:</strong>
+        Ngày giờ đến, số đêm, loại phòng và số lượng đã được bước B1 ghi vào CSDL.
+        Nhân viên chỉ chọn yêu cầu để kiểm tra khả năng đáp ứng.
       </div>
-      <div class="field">
-        <label for="requestedRooms">Số phòng cần</label>
-        <input id="requestedRooms" name="requestedRooms" type="number" min="1" step="1" value="1">
-        <small class="field-error" data-for="requestedRooms"></small>
-      </div>
-      <div class="field field-btn">
-        <button type="submit" id="search-btn">Tra cứu</button>
-      </div>
-    </form>
+    </aside>
 
-    <div id="general-error" class="error-box" hidden></div>
+    <section class="right-col">
+      <!-- Chi tiết yêu cầu (chỉ đọc) -->
+      <div class="card" id="detail-card" hidden>
+        <div class="panel-head">
+          <h2>Chi tiết yêu cầu <span id="d-id"></span>
+            <span class="pill pill-muted">Đọc từ CSDL · Không chỉnh sửa</span></h2>
+          <button type="button" id="recheck-btn" class="btn btn-dark">↻ Kiểm tra lại</button>
+        </div>
+        <dl class="detail-grid">
+          <div class="span2"><dt>Khách / Đoàn</dt><dd id="d-guest"></dd></div>
+          <div><dt>Nguồn tiếp nhận</dt><dd id="d-source"></dd></div>
+          <div><dt>Ngày giờ đến</dt><dd id="d-arrival"></dd></div>
+          <div><dt>Lưu trú</dt><dd id="d-stay"></dd></div>
+          <div><dt>Yêu cầu</dt><dd id="d-rooms" class="chips"></dd></div>
+        </dl>
+      </div>
 
-    <section id="result" hidden>
-      <h2 id="result-title"></h2>
-      <table>
-        <thead>
-          <tr><th>Đêm</th><th>Đã đặt</th><th>Phòng trống</th><th>Ghi chú</th></tr>
-        </thead>
-        <tbody id="result-body"></tbody>
-      </table>
-      <p id="conclusion" class="conclusion"></p>
+      <!-- Kết quả kiểm tra -->
+      <div class="card" id="result-card">
+        <div class="panel-head">
+          <h2>Kết quả kiểm tra khả năng đáp ứng</h2>
+          <span class="snapshot" id="snapshot-label" hidden><i class="dot"></i>Giao dịch đọc snapshot · 3 câu SELECT nhất quán</span>
+        </div>
+        <p id="result-placeholder" class="muted">Chọn một yêu cầu ở cột trái để kiểm tra.</p>
+        <p id="result-loading" class="muted" hidden>Đang kiểm tra…</p>
+        <div id="result-error" class="alert alert-error" hidden></div>
+        <div id="result-body" hidden>
+          <div id="summary" class="alert"></div>
+          <div id="items"></div>
+          <p class="footnote" id="footnote"></p>
+        </div>
+      </div>
     </section>
-
-    <p class="note">Kết quả chỉ để tham khảo tại thời điểm tra cứu, hệ thống không giữ phòng.</p>
   </main>
   <script src="/static/app.js"></script>
 </body>

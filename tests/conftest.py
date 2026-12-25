@@ -45,6 +45,14 @@ def client(db_path):
 
 
 @pytest.fixture
+def client_r05(db_path_r05):
+    flask_app.config.update(TESTING=True)
+    client = flask_app.test_client()
+    client.post("/api/login", json={"username": "nhanvien", "password": "nhanvien@123"})
+    return client
+
+
+@pytest.fixture
 def logged_in(client):
     res = client.post("/api/login", json={"username": "nhanvien", "password": "nhanvien@123"})
     assert res.status_code == 200

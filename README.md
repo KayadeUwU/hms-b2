@@ -2,7 +2,7 @@
 
 Nhân viên không nhập tay: website đọc các yêu cầu đặt phòng mà bước B1 đã ghi vào CSDL (Reservation có status = PENDING), nhân viên chọn một yêu cầu và xem kết quả đủ hay không đủ phòng theo từng loại phòng, từng đêm. Website chỉ đọc CSDL.
 
-Cấu trúc 3 phần Giao diện – Xử lý – Dữ liệu, 4 API (Bảng 7.4), CSDL 3 bảng (Mục 6.3).
+Cấu trúc 3 phần Giao diện – Xử lý – Dữ liệu, 4 API (Bảng 8.4), CSDL 3 bảng (Mục 7.2).
 
 ## Chạy trên Windows (cmd)
 
@@ -32,7 +32,7 @@ Dữ liệu mẫu có 3 yêu cầu chờ kiểm tra REQ-001, REQ-002, REQ-003 v�
 pytest -v
 ```
 
-Các ca kiểm thử bám Bảng 2.3 (PB01–PB06), tự tạo CSDL tạm từ `db/*.sql`, không đụng `hotel.db`.
+Các ca kiểm thử bám Bảng 5.2 (PB01–PB06), tự tạo CSDL tạm từ `db/*.sql`, không đụng `hotel.db`.
 
 ## Thử nhanh
 

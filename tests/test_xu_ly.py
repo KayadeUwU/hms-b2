@@ -1,4 +1,4 @@
-"""Kiểm thử đơn vị phần Xử lý (PB01–PB03, Bảng 2.3), không cần CSDL."""
+"""Kiểm thử đơn vị phần Xử lý (PB01–PB03, Bảng 5.2), không cần CSDL."""
 from datetime import date
 
 import pytest
@@ -13,7 +13,7 @@ IN, OUT = date(2026, 12, 10), date(2026, 12, 13)
 
 PENDING = {"reservationId": "REQ-002", "status": "PENDING",
            "checkInDate": "2026-12-10", "checkOutDate": "2026-12-13"}
-ITEMS = [{"roomTypeId": "DK", "requestedRooms": 1}]
+ITEMS = [{"roomTypeId": "DK", "totalRooms": 40, "requestedRooms": 1}]
 
 
 def test_pb01_yeu_cau_hop_le():
@@ -27,9 +27,11 @@ def test_pb01_yeu_cau_hop_le():
     (PENDING, [], 422),
     ({**PENDING, "checkOutDate": "2026-12-10"}, ITEMS, 422),
     ({**PENDING, "checkInDate": "10/12/2026"}, ITEMS, 422),
-    (PENDING, [{"roomTypeId": "DK", "requestedRooms": 0}], 422),
+    (PENDING, [{"roomTypeId": "DK", "totalRooms": 40, "requestedRooms": 0}], 422),
+    (PENDING, [{"roomTypeId": "XX", "totalRooms": None, "requestedRooms": 1}], 422),
 ], ids=["khong_ton_tai", "da_xac_nhan", "da_huy", "khong_co_chi_tiet",
-        "ngay_tra_khong_sau_ngay_nhan", "sai_dinh_dang_ngay", "so_phong_0"])
+        "ngay_tra_khong_sau_ngay_nhan", "sai_dinh_dang_ngay", "so_phong_0",
+        "loai_phong_khong_hop_le"])
 def test_pb04_yeu_cau_khong_kiem_tra_duoc(request_, items, status):
     with pytest.raises(RequestError) as e:
         validate_request_record(request_, items)

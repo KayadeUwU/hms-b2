@@ -1,14 +1,16 @@
-"""Phần Xử lý: kiểm tra yêu cầu, tính phòng trống từng đêm, kết luận (Mục 7.2)."""
+"""Phần Xử lý: kiểm tra yêu cầu, tính phòng trống từng đêm, kết luận (Mục 8.2)."""
 from datetime import date, datetime, timedelta
 
+import config
 import du_lieu
 
 READ_ONLY_NOTICE = ("Dữ liệu chỉ đọc từ CSDL tại thời điểm kiểm tra. "
+                    "Số phòng trống chưa trừ phòng bảo trì và allotment. "
                     "Hệ thống không giữ phòng hoặc xác nhận đặt phòng.")
 
 
 class RequestError(Exception):
-    """Yêu cầu không kiểm tra được; app.py trả mã HTTP theo status (Bảng 7.3)."""
+    """Yêu cầu không kiểm tra được; app.py trả mã HTTP theo status (Bảng 8.3)."""
 
     def __init__(self, status, code, message):
         super().__init__(message)
@@ -34,13 +36,16 @@ def validate_request_record(request, items):
     """Trả (checkInDate, checkOutDate) nếu yêu cầu kiểm tra được, ngược lại ném RequestError."""
     if request is None:
         raise RequestError(*NOT_FOUND)
-    if request["status"] != "PENDING":
+    if request["status"] != config.STATUS_PENDING:
         raise RequestError(*BAD_STATE)
     check_in = parse_date(request["checkInDate"])
     check_out = parse_date(request["checkOutDate"])
     if check_in is None or check_out is None or check_out <= check_in or not items:
         raise RequestError(*BAD_DATA)
-    if any(i["requestedRooms"] < 1 for i in items):
+    # FR2: loại phòng phải có trong RoomType (LEFT JOIN → totalRooms NULL nếu không có)
+    if any(i.get("totalRooms") is None for i in items):
+        raise RequestError(*BAD_DATA)
+    if any(i["requestedRooms"] is None or i["requestedRooms"] < 1 for i in items):
         raise RequestError(*BAD_DATA)
     return check_in, check_out
 

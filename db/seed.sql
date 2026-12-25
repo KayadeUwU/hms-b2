@@ -1,4 +1,4 @@
--- Danh mục 6 loại phòng (Bảng 6.1)
+-- Danh mục 6 loại phòng (Bảng 7.1)
 INSERT INTO RoomType (roomTypeId, roomTypeName, totalRooms) VALUES
     ('DK',  'Deluxe King',     40),
     ('DT',  'Deluxe Twin',     40),

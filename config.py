@@ -1,16 +1,16 @@
-"""Cấu hình chung: đường dẫn CSDL, khóa phiên, tài khoản nhân viên (Bảng 7.1)."""
+"""Cấu hình chung: đường dẫn CSDL, khóa phiên, tài khoản nhân viên (Bảng 8.1)."""
 import os
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 DB_PATH = os.environ.get("HMS_DB_PATH", os.path.join(BASE_DIR, "hotel.db"))
 
-# Khóa phiên không viết trong mã (Bảng 8.2)
+# Khóa phiên không viết trong mã (Bảng 9.2)
 SECRET_KEY = os.environ["HMS_SECRET_KEY"]
 
-STATUS_CONFIRMED = "CONFIRMED"
+STATUS_PENDING = "PENDING"  # yêu cầu từ B1 đang chờ kiểm tra
 
-# CSDL khách sạn chưa có thực thể nhân viên (Mục 7.1) nên tạm dùng danh sách này.
+# CSDL khách sạn chưa có thực thể nhân viên (Mục 8.1) nên tạm dùng danh sách này.
 # Mật khẩu chỉ lưu dạng băm (werkzeug.security.generate_password_hash).
 USERS = {
     # mật khẩu mẫu: nhanvien@123

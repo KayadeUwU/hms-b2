@@ -199,6 +199,7 @@ function initMainPage() {
     const t = d.checkedAt;
     document.getElementById("footnote").textContent =
       `Dữ liệu chỉ đọc từ CSDL lúc ${t.slice(11, 19)} – ${formatDate(t)} (giao dịch snapshot). ` +
+      "Số phòng trống chưa trừ phòng bảo trì và allotment. " +
       "Hệ thống không giữ phòng hoặc xác nhận đặt phòng.";
   }
 

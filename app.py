@@ -1,4 +1,4 @@
-"""Flask: các đường dẫn API (Bảng 7.4), đổi kết quả và lỗi sang JSON và mã HTTP."""
+"""Flask: các đường dẫn API (Bảng 8.4), đổi kết quả và lỗi sang JSON và mã HTTP."""
 from flask import Flask, jsonify, redirect, request, send_from_directory
 
 import auth

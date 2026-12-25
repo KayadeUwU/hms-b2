@@ -1,4 +1,4 @@
-"""Kiểm thử tích hợp qua API trên CSDL mẫu (PB01–PB06, Bảng 2.3)."""
+"""Kiểm thử tích hợp qua API trên CSDL mẫu (PB01–PB06, Bảng 5.2)."""
 import sqlite3
 import threading
 import time
@@ -159,6 +159,20 @@ def test_pb04_du_lieu_nguon_khong_hop_le_422(logged_in, db_path):
     res = logged_in.get(URL.format("REQ-005"))
     assert res.status_code == 422
     assert res.get_json()["error"]["code"] == "INVALID_REQUEST_DATA"
+
+
+def test_pb04_loai_phong_khong_hop_le_422(logged_in, db_path):
+    # FR2: loại phòng phải có trong RoomType (CSDL nguồn có thể không bật khóa ngoại)
+    conn = sqlite3.connect(db_path)  # sqlite3 mặc định không kiểm khóa ngoại
+    conn.execute("INSERT INTO Reservation VALUES "
+                 "('REQ-006','Khách loại phòng lạ','Website','2026-12-10','10:00','2026-12-11','PENDING')")
+    conn.execute("INSERT INTO ReservationDetail VALUES ('REQ-006','XX',1)")
+    conn.commit()
+    conn.close()
+    res = logged_in.get(URL.format("REQ-006"))
+    assert res.status_code == 422
+    assert res.get_json()["error"]["code"] == "INVALID_REQUEST_DATA"
+    assert "isAllEnough" not in res.get_json()
 
 
 def test_pb04_loi_csdl_tra_503(logged_in, tmp_path, monkeypatch):

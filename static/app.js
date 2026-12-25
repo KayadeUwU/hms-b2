@@ -16,8 +16,7 @@ async function callApi(method, url, body) {
   }
   const data = res.status === 204 ? null : await res.json().catch(() => null);
   if (res.status === 401 && url !== "/api/login") {
-    sessionStorage.removeItem("username");
-    window.location.href = "/login";
+    window.location.href = "/login?het-phien=1";
   }
   return { status: res.status, data };
 }
@@ -45,16 +44,27 @@ function initLoginPage() {
   const form = document.getElementById("login-form");
   const errorBox = document.getElementById("login-error");
   const btn = document.getElementById("login-btn");
+  if (new URLSearchParams(window.location.search).has("het-phien")) {
+    document.getElementById("login-info").hidden = false;
+  }
+  form.username.focus();
 
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     errorBox.hidden = true;
+    document.getElementById("login-info").hidden = true;
+    if (!form.username.value.trim() || !form.password.value) {
+      errorBox.textContent = "Vui lòng nhập tên đăng nhập và mật khẩu.";
+      errorBox.hidden = false;
+      return;
+    }
     btn.disabled = true;
+    btn.textContent = "Đang đăng nhập…";
     const { status, data } = await callApi("POST", "/api/login",
       { username: form.username.value.trim(), password: form.password.value });
     btn.disabled = false;
+    btn.textContent = "Đăng nhập";
     if (status === 200) {
-      sessionStorage.setItem("username", data.username);
       window.location.href = "/";
     } else {
       errorBox.textContent = errorMessage(data);
@@ -70,10 +80,8 @@ function initMainPage() {
   let selectedId = window.location.hash.slice(1) || null;
   let searchTimer = null;
 
-  document.getElementById("user-name").textContent = sessionStorage.getItem("username") || "";
   document.getElementById("logout-btn").addEventListener("click", async () => {
     await callApi("POST", "/api/logout");
-    sessionStorage.removeItem("username");
     window.location.href = "/login";
   });
   document.getElementById("reload-btn").addEventListener("click", () => loadList());
@@ -91,9 +99,14 @@ function initMainPage() {
 
   async function loadList(first = false) {
     const errorBox = document.getElementById("list-error");
+    const emptyEl = document.getElementById("list-empty");
+    const loadingEl = document.getElementById("list-loading");
     errorBox.hidden = true;
+    emptyEl.hidden = true;
+    loadingEl.hidden = false;
     const q = searchBox.value.trim();
     const { status, data } = await callApi("GET", "/api/requests" + (q ? `?q=${encodeURIComponent(q)}` : ""));
+    loadingEl.hidden = true;
     listEl.innerHTML = "";
     if (status !== 200) {
       errorBox.textContent = errorMessage(data);
@@ -103,7 +116,8 @@ function initMainPage() {
       return;
     }
     document.getElementById("request-count").textContent = `${data.length} yêu cầu`;
-    document.getElementById("list-empty").hidden = data.length > 0;
+    emptyEl.textContent = q ? "Không có yêu cầu nào khớp." : "Hiện không có yêu cầu nào chờ kiểm tra.";
+    emptyEl.hidden = data.length > 0;
     for (const r of data) listEl.appendChild(renderCard(r));
     if (first) {
       if (!selectedId && data.length) selectedId = data[0].requestId;
@@ -117,6 +131,7 @@ function initMainPage() {
     const li = el("li", "request-card");
     li.dataset.id = r.requestId;
     li.tabIndex = 0;
+    li.setAttribute("role", "option");
     const head = el("div", "card-row");
     head.append(el("strong", "", r.requestId), el("span", "pill pill-warn", "Chờ B2"));
     li.append(
@@ -128,12 +143,19 @@ function initMainPage() {
     rooms.appendChild(el("strong", "", roomsText(r.items)));
     li.appendChild(rooms);
     li.addEventListener("click", () => select(r.requestId));
-    li.addEventListener("keydown", (e) => e.key === "Enter" && select(r.requestId));
+    li.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " ") { e.preventDefault(); select(r.requestId); }
+      if (e.key === "ArrowDown" && li.nextElementSibling) { e.preventDefault(); li.nextElementSibling.focus(); }
+      if (e.key === "ArrowUp" && li.previousElementSibling) { e.preventDefault(); li.previousElementSibling.focus(); }
+    });
     return li;
   }
 
   function markSelected() {
-    for (const card of listEl.children) card.classList.toggle("selected", card.dataset.id === selectedId);
+    for (const card of listEl.children) {
+      card.classList.toggle("selected", card.dataset.id === selectedId);
+      card.setAttribute("aria-selected", card.dataset.id === selectedId ? "true" : "false");
+    }
   }
 
   function select(id) {

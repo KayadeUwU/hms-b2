@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Đăng nhập – Kiểm tra khả năng đáp ứng</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="page-login">
@@ -20,7 +21,8 @@
       <input id="username" name="username" autocomplete="username" required>
       <label for="password">Mật khẩu</label>
       <input id="password" name="password" type="password" autocomplete="current-password" required>
-      <div id="login-error" class="alert alert-error" hidden></div>
+      <div id="login-info" class="alert alert-info" hidden>Phiên làm việc đã hết, vui lòng đăng nhập lại.</div>
+      <div id="login-error" class="alert alert-error" role="alert" hidden></div>
       <button type="submit" id="login-btn" class="btn btn-dark btn-block">Đăng nhập</button>
     </form>
     <p class="muted small">Website chỉ đọc dữ liệu, không giữ phòng hay xác nhận đặt phòng.</p>

@@ -8,6 +8,8 @@ DB_PATH = os.environ.get("HMS_DB_PATH", os.path.join(BASE_DIR, "hotel.db"))
 # Khóa phiên không viết trong mã (Bảng 9.2)
 SECRET_KEY = os.environ["HMS_SECRET_KEY"]
 
+SESSION_HOURS = 8  # phiên đăng nhập hết hạn sau một ca làm việc
+
 STATUS_PENDING = "PENDING"  # yêu cầu từ B1 đang chờ kiểm tra
 
 # CSDL khách sạn chưa có thực thể nhân viên (Mục 8.1) nên tạm dùng danh sách này.

@@ -24,6 +24,8 @@ python -c "import sqlite3;c=sqlite3.connect('hotel.db');c.executescript(open('db
 
 Mở http://127.0.0.1:5000. Tài khoản mẫu: `nhanvien` / `nhanvien@123` hoặc `letan@123` cho `letan`.
 
+Phiên đăng nhập hết hạn sau 8 giờ (`SESSION_HOURS` trong `config.py`); hết phiên thì website quay về trang đăng nhập kèm thông báo. Khi triển khai qua HTTPS, đặt thêm `set HMS_COOKIE_SECURE=1` để cookie phiên chỉ gửi qua HTTPS.
+
 Dữ liệu mẫu có 3 yêu cầu chờ kiểm tra REQ-001, REQ-002, REQ-003 và REQ-004 đã hủy. Muốn xem ca nhận vượt (R05), chạy thêm `db/seed_r05.sql` sau `seed.sql`.
 
 ## Kiểm thử

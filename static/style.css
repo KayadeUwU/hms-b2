@@ -144,3 +144,19 @@ tr.short td { background: var(--bad-bg); font-weight: 700; color: var(--bad); }
   .detail-grid { grid-template-columns: 1fr 1fr; }
   .topbar { flex-wrap: wrap; padding: 10px 12px; }
 }
+
+/* Bổ sung: thông báo hết phiên, chân trang, tiêu điểm bàn phím, màn hình nhỏ */
+.alert-info { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
+.site-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 16px; }
+.request-card:focus-visible, .btn:focus-visible, input:focus-visible {
+  outline: 2px solid #2563eb; outline-offset: 2px;
+}
+.login-box .btn-block { display: block; text-align: center; text-decoration: none; }
+@media (max-width: 600px) {
+  .login-box { width: auto; margin: 12px; }
+  .brand-title { font-size: 14px; }
+  .detail-grid { grid-template-columns: 1fr; }
+  .room-item table { font-size: 13px; }
+  .panel-head { flex-wrap: wrap; gap: 8px; }
+}
+.logo { flex-shrink: 0; }

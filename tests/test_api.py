@@ -41,6 +41,48 @@ def test_trang_chinh_chuyen_ve_dang_nhap(client):
     assert res.status_code == 302 and res.headers["Location"].endswith("/login")
 
 
+def test_pb05_phien_co_thoi_han_va_cookie_httponly(client):
+    res = client.post("/api/login", json={"username": "nhanvien", "password": "nhanvien@123"})
+    cookie = res.headers["Set-Cookie"]
+    assert "HttpOnly" in cookie and "SameSite=Lax" in cookie
+    assert "Expires=" in cookie  # phiên hết hạn sau config.SESSION_HOURS giờ
+
+
+def test_pb05_da_dang_nhap_vao_trang_chinh_co_ten_nhan_vien(logged_in):
+    assert logged_in.get("/login").status_code == 302  # đã đăng nhập thì không hiện lại form
+    page = logged_in.get("/").get_data(as_text=True)
+    assert '<strong id="user-name">nhanvien</strong>' in page
+
+
+# ---- Phần cơ bản của website: lỗi chung, tiêu đề bảo mật ----
+def test_duong_dan_khong_ton_tai(logged_in):
+    api = logged_in.get("/api/khong-co")
+    assert api.status_code == 404
+    assert api.get_json()["error"]["code"] == "NOT_FOUND"
+    page = logged_in.get("/trang-khong-co")
+    assert page.status_code == 404 and "Không tìm thấy trang" in page.get_data(as_text=True)
+
+
+def test_fr6_loi_xu_ly_tra_500_khong_co_ket_luan(logged_in, monkeypatch):
+    import xu_ly
+
+    def hong(_):
+        raise RuntimeError("lỗi giả lập")
+    monkeypatch.setattr(xu_ly, "check_request_availability", hong)
+    res = logged_in.get(URL.format("REQ-001"))
+    assert res.status_code == 500
+    assert res.get_json() == {"error": {
+        "code": "INTERNAL_ERROR",
+        "message": "Đã xảy ra lỗi trong quá trình xử lý, vui lòng thử lại sau."}}
+
+
+def test_tieu_de_bao_mat_va_khong_luu_dem(logged_in):
+    res = logged_in.get("/api/requests")
+    assert res.headers["X-Content-Type-Options"] == "nosniff"
+    assert res.headers["X-Frame-Options"] == "DENY"
+    assert res.headers["Cache-Control"] == "no-store"
+
+
 @pytest.mark.parametrize("sql", [
     "INSERT INTO Reservation VALUES ('X1','A','Web','2026-12-10','14:00','2026-12-11','PENDING')",
     "UPDATE Reservation SET status = 'CONFIRMED' WHERE reservationId = 'REQ-001'",

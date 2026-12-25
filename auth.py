@@ -14,6 +14,7 @@ def login(username, password):
     if not password_hash or not check_password_hash(password_hash, password or ""):
         return False
     session.clear()
+    session.permanent = True  # hết hạn theo config.SESSION_HOURS
     session["username"] = username
     return True
 

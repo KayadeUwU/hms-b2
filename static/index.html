@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Kiểm tra khả năng đáp ứng (Bước 2) – Khách sạn Đại Bàng</title>
+  <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body class="page-main">
@@ -27,11 +28,12 @@
         <span class="pill pill-muted" id="request-count">0 yêu cầu</span>
       </div>
       <div class="search-row">
-        <input type="search" id="search-box" placeholder="Tìm mã yêu cầu, tên khách..." autocomplete="off">
+        <input type="search" id="search-box" aria-label="Tìm theo mã yêu cầu hoặc tên khách" placeholder="Tìm mã yêu cầu, tên khách..." autocomplete="off">
         <button type="button" id="reload-btn" class="btn btn-outline">↻ Tải lại</button>
       </div>
       <div id="list-error" class="alert alert-error" hidden></div>
-      <ul id="request-list" class="request-list"></ul>
+      <p id="list-loading" class="muted" hidden>Đang tải danh sách…</p>
+      <ul id="request-list" class="request-list" role="listbox" aria-label="Yêu cầu chờ kiểm tra"></ul>
       <p id="list-empty" class="muted" hidden>Không có yêu cầu nào khớp.</p>
       <div class="hint">
         <strong>Không cần nhập tay:</strong>
@@ -65,8 +67,8 @@
         </div>
         <p id="result-placeholder" class="muted">Chọn một yêu cầu ở cột trái để kiểm tra.</p>
         <p id="result-loading" class="muted" hidden>Đang kiểm tra…</p>
-        <div id="result-error" class="alert alert-error" hidden></div>
-        <div id="result-body" hidden>
+        <div id="result-error" class="alert alert-error" role="alert" hidden></div>
+        <div id="result-body" aria-live="polite" hidden>
           <div id="summary" class="alert"></div>
           <div id="items"></div>
           <p class="footnote" id="footnote"></p>
@@ -74,6 +76,7 @@
       </div>
     </section>
   </main>
+  <footer class="site-footer">Khách sạn Đại Bàng · Phân hệ B2 – Xác định khả năng đáp ứng · Website chỉ đọc dữ liệu</footer>
   <script src="/static/app.js"></script>
 </body>
 </html>

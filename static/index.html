@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Kiểm tra khả năng đáp ứng (Bước 2) – Khách sạn Đại Bàng</title>
+  <title>Kiểm tra khả năng đáp ứng – Khách sạn Đại Bàng</title>
   <link rel="icon" href="/static/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/static/style.css">
 </head>
@@ -11,8 +11,7 @@
   <header class="topbar">
     <div class="brand">
       <span class="logo">ĐB</span>
-      <span class="brand-title">Khách sạn Đại Bàng — Kiểm tra khả năng đáp ứng (Bước 2)</span>
-      <span class="pill pill-muted">Chỉ đọc (Read-only)</span>
+      <span class="brand-title">Khách sạn Đại Bàng — Kiểm tra khả năng đáp ứng</span>
     </div>
     <div class="user">
       Nhân viên: <strong id="user-name"></strong>
@@ -35,19 +34,13 @@
       <p id="list-loading" class="muted" hidden>Đang tải danh sách…</p>
       <ul id="request-list" class="request-list" role="listbox" aria-label="Yêu cầu chờ kiểm tra"></ul>
       <p id="list-empty" class="muted" hidden>Không có yêu cầu nào khớp.</p>
-      <div class="hint">
-        <strong>Không cần nhập tay:</strong>
-        Ngày giờ đến, số đêm, loại phòng và số lượng đã được bước B1 ghi vào CSDL.
-        Nhân viên chỉ chọn yêu cầu để kiểm tra khả năng đáp ứng.
-      </div>
     </aside>
 
     <section class="right-col">
       <!-- Chi tiết yêu cầu (chỉ đọc) -->
       <div class="card" id="detail-card" hidden>
         <div class="panel-head">
-          <h2>Chi tiết yêu cầu <span id="d-id"></span>
-            <span class="pill pill-muted">Đọc từ CSDL · Không chỉnh sửa</span></h2>
+          <h2>Chi tiết yêu cầu <span id="d-id"></span></h2>
           <button type="button" id="recheck-btn" class="btn btn-dark">↻ Kiểm tra lại</button>
         </div>
         <dl class="detail-grid">
@@ -63,7 +56,6 @@
       <div class="card" id="result-card">
         <div class="panel-head">
           <h2>Kết quả kiểm tra khả năng đáp ứng</h2>
-          <span class="snapshot" id="snapshot-label" hidden><i class="dot"></i>Giao dịch đọc snapshot · 3 câu SELECT nhất quán</span>
         </div>
         <p id="result-placeholder" class="muted">Chọn một yêu cầu ở cột trái để kiểm tra.</p>
         <p id="result-loading" class="muted" hidden>Đang kiểm tra…</p>
@@ -71,12 +63,11 @@
         <div id="result-body" aria-live="polite" hidden>
           <div id="summary" class="alert"></div>
           <div id="items"></div>
-          <p class="footnote" id="footnote"></p>
         </div>
       </div>
     </section>
   </main>
-  <footer class="site-footer">Khách sạn Đại Bàng · Phân hệ B2 – Xác định khả năng đáp ứng · Website chỉ đọc dữ liệu</footer>
+  <footer class="site-footer">Khách sạn Đại Bàng · Phân hệ B2 – Xác định khả năng đáp ứng</footer>
   <script src="/static/app.js"></script>
 </body>
 </html>

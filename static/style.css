@@ -15,14 +15,14 @@
 body {
   margin: 0;
   font-family: "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-  font-size: 14px;
+  font-size: 17px;
   color: var(--ink);
   background: var(--bg);
 }
 h1, h2 { margin: 0; }
-h2 { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+h2 { font-size: 21px; font-weight: 600; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .muted { color: var(--muted); }
-.small { font-size: 12px; }
+.small { font-size: 15px; }
 
 /* Nút, nhãn */
 .btn {
@@ -35,7 +35,7 @@ h2 { font-size: 17px; font-weight: 600; display: flex; align-items: center; gap:
 .btn-block { width: 100%; margin-top: 6px; padding: 10px; }
 .pill {
   display: inline-block; padding: 3px 10px; border-radius: 999px;
-  font-size: 12px; font-weight: 600; white-space: nowrap;
+  font-size: 15px; font-weight: 600; white-space: nowrap;
 }
 .pill-muted { background: #eef0f3; color: #374151; }
 .pill-warn { background: var(--warn-bg); color: var(--warn); }
@@ -61,23 +61,23 @@ label { display: block; margin: 12px 0 4px; font-weight: 600; }
 }
 .brand { display: flex; align-items: center; gap: 12px; }
 .logo {
-  display: inline-grid; place-items: center; width: 36px; height: 36px;
-  border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; font-size: 13px;
+  display: inline-grid; place-items: center; width: 42px; height: 42px;
+  border-radius: 8px; background: var(--ink); color: #fff; font-weight: 700; font-size: 16px;
 }
-.brand-title { font-weight: 700; font-size: 17px; }
+.brand-title { font-weight: 700; font-size: 21px; }
 .user { display: flex; align-items: center; gap: 10px; color: var(--muted); white-space: nowrap; }
 .user strong { color: var(--ink); }
 
 /* Bố cục 2 cột */
 .layout {
-  display: grid; grid-template-columns: 390px 1fr; gap: 20px;
+  display: grid; grid-template-columns: 450px 1fr; gap: 20px;
   padding: 20px 28px; align-items: start;
 }
 .right-col { display: flex; flex-direction: column; gap: 20px; min-width: 0; }
 .panel-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
 
 /* Danh sách yêu cầu */
-.list-panel h2 { white-space: nowrap; font-size: 16px; }
+.list-panel h2 { white-space: nowrap; font-size: 19px; }
 .list-panel { display: flex; flex-direction: column; min-height: calc(100vh - 110px); }
 .search-row { display: flex; gap: 8px; margin: 14px 0; }
 .search-row .btn { white-space: nowrap; }
@@ -88,13 +88,8 @@ label { display: block; margin: 12px 0 4px; font-weight: 600; }
 }
 .request-card:hover { border-color: #9ca3af; }
 .request-card.selected { border: 2px solid var(--ink); padding: 11px 13px; }
-.request-card .guest { font-weight: 700; font-size: 15px; }
+.request-card .guest { font-weight: 700; font-size: 18px; }
 .card-row { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
-.hint {
-  margin-top: auto; padding: 12px 14px; line-height: 1.6;
-  border: 1px dashed #cbd5e1; border-radius: 10px; color: var(--muted);
-}
-.hint strong { display: block; color: var(--ink); }
 
 /* Chi tiết yêu cầu */
 .detail-grid {
@@ -102,17 +97,23 @@ label { display: block; margin: 12px 0 4px; font-weight: 600; }
   margin: 16px 0 0; padding-top: 16px; border-top: 1px solid var(--line);
 }
 .detail-grid .span2 { grid-column: span 2; }
-.detail-grid dt { color: var(--muted); font-size: 13px; }
-.detail-grid dd { margin: 4px 0 0; font-weight: 700; font-size: 15px; }
+.detail-grid dt { color: var(--muted); font-size: 16px; }
+.detail-grid dd { margin: 4px 0 0; font-weight: 700; font-size: 18px; }
 .detail-grid dd .light { font-weight: 400; color: var(--muted); }
 .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-.chip { padding: 4px 12px; border-radius: 8px; background: #eef0f3; font-size: 14px; }
+.chip { padding: 4px 12px; border-radius: 8px; background: #eef0f3; font-size: 17px; }
+
+/* Cột phải đứng yên khi kéo danh sách; nội dung dài hơn màn hình thì cuộn trong cột */
+@media (min-width: 901px) {
+  .right-col {
+    position: sticky; top: 20px; max-height: calc(100vh - 110px);
+    overflow-y: auto; scrollbar-width: thin;
+  }
+}
 
 /* Kết quả */
-.snapshot { color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 6px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); display: inline-block; }
 .room-item { margin-top: 18px; }
-.room-title { font-size: 15px; }
+.room-title { font-size: 18px; }
 table {
   width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 8px;
   border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
@@ -126,15 +127,11 @@ td.state { font-weight: 700; }
 td.state.ok { color: var(--ok); }
 td.state.bad { color: var(--bad); }
 tr.short td { background: var(--bad-bg); font-weight: 700; color: var(--bad); }
-.footnote {
-  margin: 16px 0 0; padding-top: 12px; border-top: 1px solid var(--line);
-  color: var(--muted); font-style: italic; font-size: 13px;
-}
 
 /* Đăng nhập */
 .page-login { display: grid; place-items: center; min-height: 100vh; }
-.login-box { width: 440px; }
-.login-box h1 { font-size: 20px; }
+.login-box { width: 520px; }
+.login-box h1 { font-size: 24px; }
 .login-box .brand { margin-bottom: 8px; }
 .login-box .brand p { margin: 2px 0 0; }
 
@@ -147,16 +144,17 @@ tr.short td { background: var(--bad-bg); font-weight: 700; color: var(--bad); }
 
 /* Bổ sung: thông báo hết phiên, chân trang, tiêu điểm bàn phím, màn hình nhỏ */
 .alert-info { background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe; }
-.site-footer { text-align: center; color: var(--muted); font-size: 12px; padding: 0 0 16px; }
+.site-footer { text-align: center; color: var(--muted); font-size: 15px; padding: 0 0 16px; }
 .request-card:focus-visible, .btn:focus-visible, input:focus-visible {
   outline: 2px solid #2563eb; outline-offset: 2px;
 }
 .login-box .btn-block { display: block; text-align: center; text-decoration: none; }
 @media (max-width: 600px) {
   .login-box { width: auto; margin: 12px; }
-  .brand-title { font-size: 14px; }
+  .brand-title { font-size: 16px; }
   .detail-grid { grid-template-columns: 1fr; }
-  .room-item table { font-size: 13px; }
+  .room-item table { font-size: 16px; }
+  .room-item th, .room-item td { padding: 10px 8px; }
   .panel-head { flex-wrap: wrap; gap: 8px; }
 }
 .logo { flex-shrink: 0; }

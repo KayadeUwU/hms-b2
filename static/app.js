@@ -162,6 +162,7 @@ function initMainPage() {
     selectedId = id;
     if (window.location.hash.slice(1) !== id) history.replaceState(null, "", `#${id}`);
     markSelected();
+    document.querySelector(".right-col").scrollTop = 0;
     check(id);
   }
 
@@ -189,7 +190,6 @@ function initMainPage() {
     for (const part of ["result-placeholder", "result-loading", "result-error", "result-body"]) {
       document.getElementById(part).hidden = part !== id;
     }
-    document.getElementById("snapshot-label").hidden = id !== "result-body";
   }
 
   function renderDetail(d) {
@@ -217,12 +217,6 @@ function initMainPage() {
     const items = document.getElementById("items");
     items.innerHTML = "";
     for (const it of d.items) items.appendChild(renderItem(it));
-
-    const t = d.checkedAt;
-    document.getElementById("footnote").textContent =
-      `Dữ liệu chỉ đọc từ CSDL lúc ${t.slice(11, 19)} – ${formatDate(t)} (giao dịch snapshot). ` +
-      "Số phòng trống chưa trừ phòng bảo trì và allotment. " +
-      "Hệ thống không giữ phòng hoặc xác nhận đặt phòng.";
   }
 
   function renderItem(it) {

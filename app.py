@@ -1,4 +1,4 @@
-"""Flask: các đường dẫn API (Bảng 8.4), đổi kết quả và lỗi sang JSON và mã HTTP."""
+"""Flask: các đường dẫn API (Bảng 6.9), đổi kết quả và lỗi sang JSON và mã HTTP."""
 import os
 from datetime import timedelta
 from html import escape
@@ -20,7 +20,7 @@ app = Flask(__name__, static_folder="static", static_url_path="/static")
 app.config.update(SECRET_KEY=config.SECRET_KEY,
                   SESSION_COOKIE_HTTPONLY=True,
                   SESSION_COOKIE_SAMESITE="Lax",
-                  # Khi triển khai qua HTTPS (Mục 6.1) đặt HMS_COOKIE_SECURE=1
+                  # Khi triển khai qua HTTPS (Mục 5.1) đặt HMS_COOKIE_SECURE=1
                   SESSION_COOKIE_SECURE=os.environ.get("HMS_COOKIE_SECURE") == "1",
                   PERMANENT_SESSION_LIFETIME=timedelta(hours=config.SESSION_HOURS))
 

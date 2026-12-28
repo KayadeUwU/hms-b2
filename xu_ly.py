@@ -1,4 +1,4 @@
-"""Phần Xử lý: kiểm tra yêu cầu, tính phòng trống từng đêm, kết luận (Mục 8.2)."""
+"""Phần Xử lý: kiểm tra yêu cầu, tính phòng trống từng đêm, kết luận (Mục 6.5)."""
 from datetime import date, datetime, timedelta
 
 import config
@@ -10,7 +10,7 @@ READ_ONLY_NOTICE = ("Dữ liệu chỉ đọc từ CSDL tại thời điểm ki�
 
 
 class RequestError(Exception):
-    """Yêu cầu không kiểm tra được; app.py trả mã HTTP theo status (Bảng 8.3)."""
+    """Yêu cầu không kiểm tra được; app.py trả mã HTTP theo status (Bảng 6.8)."""
 
     def __init__(self, status, code, message):
         super().__init__(message)

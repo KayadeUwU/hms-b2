@@ -1,4 +1,4 @@
-"""Kiểm thử tích hợp qua API trên CSDL mẫu (PB01–PB06, Bảng 5.2)."""
+"""Kiểm thử tích hợp qua API trên CSDL mẫu (PB01–PB06, Bảng 4.6)."""
 import sqlite3
 import threading
 import time

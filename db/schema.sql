@@ -1,4 +1,4 @@
--- Lược đồ 3 bảng (Mục 7.2). Yêu cầu từ bước B1 là Reservation có status = 'PENDING'.
+-- Lược đồ 3 bảng (Mục 6.2). Yêu cầu từ bước B1 là Reservation có status = 'PENDING'.
 PRAGMA foreign_keys = ON;
 
 DROP TABLE IF EXISTS ReservationDetail;

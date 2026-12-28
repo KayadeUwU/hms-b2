@@ -1,4 +1,4 @@
-"""Kiểm thử đơn vị phần Xử lý (PB01–PB03, Bảng 5.2), không cần CSDL."""
+"""Kiểm thử đơn vị phần Xử lý (PB01–PB03, Bảng 4.6), không cần CSDL."""
 from datetime import date
 
 import pytest

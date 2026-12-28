@@ -1,4 +1,4 @@
-"""Phần Dữ liệu: kết nối chỉ đọc và các câu truy vấn ở Mục 7.3."""
+"""Phần Dữ liệu: kết nối chỉ đọc và các câu truy vấn ở Mục 6.3."""
 import sqlite3
 import unicodedata
 from datetime import date
@@ -19,7 +19,7 @@ def fold_text(value):
     return "".join(ch for ch in text if unicodedata.category(ch) != "Mn").casefold()
 
 
-# Mục 7.3.1: danh sách yêu cầu chờ kiểm tra, tìm theo mã hoặc tên khách
+# Mục 6.3.1: danh sách yêu cầu chờ kiểm tra, tìm theo mã hoặc tên khách
 SQL_PENDING_REQUESTS = """
 SELECT r.reservationId, r.guestName, r.source,
        r.checkInDate, r.arrivalTime, r.checkOutDate,
@@ -34,7 +34,7 @@ WHERE r.status = 'PENDING'
 ORDER BY r.checkInDate, r.arrivalTime, r.reservationId, rd.roomTypeId;
 """
 
-# Mục 7.3.2 (1): thông tin chung của yêu cầu
+# Mục 6.3.2 (1): thông tin chung của yêu cầu
 SQL_REQUEST = """
 SELECT reservationId, guestName, source,
        checkInDate, arrivalTime, checkOutDate, status
@@ -42,7 +42,7 @@ FROM Reservation
 WHERE reservationId = :requestId;
 """
 
-# Mục 7.3.2 (2): các loại phòng yêu cầu kèm tổng số phòng
+# Mục 6.3.2 (2): các loại phòng yêu cầu kèm tổng số phòng
 SQL_REQUEST_ITEMS = """
 SELECT rd.roomTypeId, rt.roomTypeName, rt.totalRooms,
        rd.quantity AS requestedRooms
@@ -53,7 +53,7 @@ WHERE rd.reservationId = :requestId
 ORDER BY rd.roomTypeId;
 """
 
-# Mục 7.3.2 (3): lượt đặt CONFIRMED giao kỳ, cho các loại phòng của yêu cầu
+# Mục 6.3.2 (3): lượt đặt CONFIRMED giao kỳ, cho các loại phòng của yêu cầu
 SQL_OVERLAPPING = """
 SELECT rd.roomTypeId, r.reservationId,
        r.checkInDate, r.checkOutDate, rd.quantity
